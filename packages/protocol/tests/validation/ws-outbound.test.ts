@@ -557,3 +557,58 @@ it("validates agent.queue outbound responses and update events via zod-aot", () 
     });
   }
 });
+
+describe("network.tunnel.get_trust_anchors.response validation", () => {
+  const trustAnchor = {
+    pem: "-----BEGIN CERTIFICATE-----\nMIIB\n-----END CERTIFICATE-----\n",
+    fingerprintSha256: "ab".repeat(32),
+    subjectCN: "Example Root",
+    notAfter: "2030-01-01T00:00:00.000Z",
+  };
+
+  it.each([
+    {
+      requestId: "anchors",
+      ok: true,
+      anchors: [trustAnchor, { ...trustAnchor, subjectCN: "" }],
+      generatedAt: "2026-10-09T00:00:00.000Z",
+    },
+    { requestId: "anchors", ok: true, anchors: [], generatedAt: "2026-10-09T00:00:00.000Z" },
+    { requestId: "anchors", ok: false, reason: "unsupported" },
+    { requestId: "anchors", ok: false, reason: "unauthorized" },
+    { requestId: "anchors", ok: false, reason: "unavailable" },
+  ])("accepts trust anchors response %j", (anchorsPayload) => {
+    const envelope = {
+      type: "session",
+      message: { type: "network.tunnel.get_trust_anchors.response", payload: anchorsPayload },
+    };
+    expect(validateWSOutboundMessage(envelope)).toMatchObject({ success: true, data: envelope });
+  });
+
+  it.each([
+    { requestId: "anchors", ok: "true", anchors: [], generatedAt: "now" },
+    { requestId: "anchors", ok: true, anchors: [] },
+    { requestId: "anchors", ok: false },
+    { requestId: "anchors", ok: false, reason: "denied" },
+    {
+      requestId: "anchors",
+      ok: true,
+      anchors: [{ ...trustAnchor, fingerprintSha256: "AB".repeat(32) }],
+      generatedAt: "now",
+    },
+    {
+      requestId: "anchors",
+      ok: true,
+      anchors: [{ ...trustAnchor, fingerprintSha256: "ab:".repeat(31) + "ab" }],
+      generatedAt: "now",
+    },
+    { requestId: "anchors", ok: true, anchors: [{ ...trustAnchor, pem: "" }], generatedAt: "now" },
+  ])("rejects invalid trust anchors response %j", (invalidPayload) => {
+    expect(
+      validateWSOutboundMessage({
+        type: "session",
+        message: { type: "network.tunnel.get_trust_anchors.response", payload: invalidPayload },
+      }).success,
+    ).toBe(false);
+  });
+});

@@ -14,3 +14,16 @@ export {
   type NetworkTunnelCodecErrorCode,
   type NetworkTunnelFrame,
 } from "./internal/codec.js";
+export {
+  NetworkTunnelTrustAnchorSchema,
+  NetworkTunnelTrustAnchorsFailureReasonSchema,
+  NetworkTunnelTrustAnchorsRequestSchema,
+  NetworkTunnelTrustAnchorsResponseSchema,
+  TRUST_ANCHORS_MAX_ANCHOR_BYTES,
+  TRUST_ANCHORS_MAX_ANCHORS,
+  TRUST_ANCHORS_MAX_TOTAL_BYTES,
+  type NetworkTunnelTrustAnchor,
+  type NetworkTunnelTrustAnchorsFailureReason,
+  type NetworkTunnelTrustAnchorsRequest,
+  type NetworkTunnelTrustAnchorsResponse,
+} from "./trust-anchors.js";

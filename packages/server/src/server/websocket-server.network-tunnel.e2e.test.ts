@@ -28,6 +28,7 @@ import {
   type WSTunnelHandshakeResponse,
 } from "./messages.js";
 import { createTestPaseoDaemon, type TestPaseoDaemon } from "./test-utils/index.js";
+import { supportsSystemTrustAnchors } from "./network-tunnel/trust-anchors.js";
 
 const TEST_TIMEOUT_MS = 30_000;
 
@@ -790,6 +791,101 @@ describe("WebSocketServer network tunnel E2E", () => {
           payload: {
             requestId: "req-denied-ticket",
             requestType: "network.tunnel.create_ticket.request",
+            code: "access_denied",
+          },
+        },
+      });
+    },
+    TEST_TIMEOUT_MS,
+  );
+  test(
+    "serves the host's trust anchors when the daemon supports them",
+    async () => {
+      daemon = await createTestPaseoDaemon();
+      const control = await connectDirectDaemonClient(daemon.port, "trust-anchors-client");
+      const features = control.getLastServerInfoMessage()?.features;
+      expect(features?.networkTunnelTrustAnchors).toBe(supportsSystemTrustAnchors() || undefined);
+      if (!supportsSystemTrustAnchors()) return;
+
+      const result = await control.getNetworkTunnelTrustAnchors();
+      expect(Number.isNaN(Date.parse(result.generatedAt))).toBe(false);
+      for (const anchor of result.anchors) {
+        expect(anchor.fingerprintSha256).toMatch(/^[0-9a-f]{64}$/);
+        expect(anchor.pem).toContain("BEGIN CERTIFICATE");
+      }
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  test(
+    "denies network.tunnel.get_trust_anchors.request when principal lacks workspace.write permission",
+    async () => {
+      daemon = await createTestPaseoDaemon();
+
+      const ws = new WebSocket(`ws://127.0.0.1:${daemon.port}/ws`);
+      openWebSockets.push(ws);
+      await new Promise<void>((resolve, reject) => {
+        ws.once("open", resolve);
+        ws.once("error", reject);
+      });
+
+      const sendAndWait = (
+        payload: unknown,
+        matches: (msg: WSOutboundMessage) => boolean,
+      ): Promise<WSOutboundMessage> =>
+        new Promise((resolve, reject) => {
+          const timer = setTimeout(
+            () => reject(new Error("Timed out waiting for WS reply")),
+            5_000,
+          );
+          const onMsg = (data: RawData, isBinary: boolean) => {
+            if (isBinary) return;
+            const parsed = WSOutboundMessageSchema.safeParse(JSON.parse(data.toString()));
+            if (!parsed.success || !matches(parsed.data)) return;
+            clearTimeout(timer);
+            ws.off("message", onMsg);
+            resolve(parsed.data);
+          };
+          ws.on("message", onMsg);
+          ws.send(JSON.stringify(payload));
+        });
+
+      // Attenuate session permissions to read-only (no workspace.write).
+      await sendAndWait(
+        {
+          type: "hello",
+          clientId: "read-only-client",
+          clientType: "browser",
+          protocolVersion: 1,
+          sessionPermissions: ["daemon.read", "workspace.read"],
+        },
+        (msg) =>
+          msg.type === "session" &&
+          msg.message.type === "status" &&
+          msg.message.payload.status === "server_info",
+      );
+
+      const denied = await sendAndWait(
+        {
+          type: "session",
+          message: {
+            type: "network.tunnel.get_trust_anchors.request",
+            requestId: "req-denied-anchors",
+          },
+        },
+        (msg) =>
+          msg.type === "session" &&
+          msg.message.type === "rpc_error" &&
+          msg.message.payload.requestId === "req-denied-anchors",
+      );
+
+      expect(denied).toMatchObject({
+        type: "session",
+        message: {
+          type: "rpc_error",
+          payload: {
+            requestId: "req-denied-anchors",
+            requestType: "network.tunnel.get_trust_anchors.request",
             code: "access_denied",
           },
         },

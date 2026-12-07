@@ -1,4 +1,8 @@
 import { AgentMessageSchema } from "./agent-message.js";
+import {
+  NetworkTunnelTrustAnchorsRequestSchema,
+  NetworkTunnelTrustAnchorsResponseSchema,
+} from "./network-tunnel/trust-anchors.js";
 import { AgentQueueCollection } from "./sync/resources.js";
 import {
   DAEMON_PERMISSIONS,
@@ -3853,6 +3857,7 @@ export const SessionInboundMessageSchema = z.discriminatedUnion("type", [
   TunnelExposureOpenRequestSchema,
   TunnelExposureCloseRequestSchema,
   NetworkTunnelCreateTicketRequestSchema,
+  NetworkTunnelTrustAnchorsRequestSchema,
 
   BrowserHostRegisterRequestSchema,
   SubscriptionReleaseRequestSchema,
@@ -4285,6 +4290,8 @@ export const ServerInfoStatusPayloadSchema = z
         providersSnapshot: z.boolean().optional(),
         connectedHosts: z.boolean().optional(),
         hostMultiplexing: z.boolean().optional(),
+        // Host certificate authorities for routed browser tabs (network.tunnel.get_trust_anchors).
+        networkTunnelTrustAnchors: z.boolean().optional(),
         // COMPAT(usageSetting): added in v0.14, remove after 2027-05-01.
         usageSetting: z.boolean().optional(),
         usageSources: z.boolean().optional(),
@@ -8252,6 +8259,7 @@ export const SessionOutboundMessageSchema = z.discriminatedUnion("type", [
   TunnelExposureOpenResponseSchema,
   TunnelExposureCloseResponseSchema,
   NetworkTunnelCreateTicketResponseSchema,
+  NetworkTunnelTrustAnchorsResponseSchema,
 
   BrowserHostRegisterResponseSchema,
   SubscriptionReleaseResponseSchema,

@@ -361,6 +361,7 @@ import {
 import { runGitCommand } from "../utils/run-git-command.js";
 import { CreateAgentLifecycleDispatch } from "./agent/create-agent-lifecycle-dispatch.js";
 import { resolveWorktreeSourceCwd } from "./workspace-source.js";
+import { collectSystemTrustAnchors } from "./network-tunnel/trust-anchors.js";
 
 type ProviderSubagentManagerEvent = Extract<
   AgentManagerEvent,
@@ -3945,6 +3946,28 @@ export class Session {
           payload: { requestId: msg.requestId },
         });
         return;
+      case "network.tunnel.get_trust_anchors.request": {
+        // On demand only: reading the system store can block the event loop (~500 ms on macOS).
+        const collection = collectSystemTrustAnchors();
+        if (!collection.ok) {
+          this.sessionLogger.warn({ reason: collection.reason }, "Trust anchors are not available");
+          this.emit({
+            type: "network.tunnel.get_trust_anchors.response",
+            payload: { requestId: msg.requestId, ok: false, reason: collection.reason },
+          });
+          return;
+        }
+        this.emit({
+          type: "network.tunnel.get_trust_anchors.response",
+          payload: {
+            requestId: msg.requestId,
+            ok: true,
+            anchors: collection.anchors,
+            generatedAt: new Date().toISOString(),
+          },
+        });
+        return;
+      }
       case "network.tunnel.create_ticket.request": {
         if (!this.createNetworkTunnelTicket) {
           throw new Error("Network tunnel is not available on this session");

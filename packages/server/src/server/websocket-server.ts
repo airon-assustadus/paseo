@@ -186,6 +186,7 @@ import {
   sendBoundedPhysicalFrameAndWait,
   sendBoundedPhysicalFrame,
 } from "./websocket/physical-socket.js";
+import { supportsSystemTrustAnchors } from "./network-tunnel/trust-anchors.js";
 
 const WS_CLOSE_DAEMON_AUTH_FAILED = 4401;
 const WS_CLOSE_TRY_AGAIN_LATER = 1013;
@@ -2737,6 +2738,7 @@ export class VoiceAssistantWebSocketServer {
         agentConfigApply: true,
         // COMPAT(networkTunnel): added in v0.17.6, remove gate after 2027-05-26.
         networkTunnel: true,
+        ...(supportsSystemTrustAnchors() ? { networkTunnelTrustAnchors: true } : {}),
         // COMPAT(routedNetworkTunnel): added in v0.18.3, remove gate after 2027-06-01.
         routedNetworkTunnel: true,
         // COMPAT(providerShownModels): added in v0.18.1, remove gate after 2027-05-28.
