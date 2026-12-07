@@ -2,6 +2,51 @@ import { en, type TranslationResources } from "./en";
 import { pluginSettings } from "./plugin-settings";
 
 export const ja: TranslationResources = {
+  browserCertificates: {
+    sectionTitle: "ブラウザー",
+    settingFailed: "この設定を保存または読み込めませんでした。もう一度お試しください。",
+    notSecure: "保護されていません",
+    notSecureDescription: "このタブは {{host}} の証明書の例外を使用しています",
+    certReason: {
+      unknownAuthority: "このブラウザーが信頼していない認証局が証明書を発行しています。",
+      nameMismatch: "証明書は別のサイト名に対して発行されています。",
+      expired: "証明書の有効期限が切れているか、まだ有効ではありません。",
+      revoked: "証明書は発行元によって失効されています。",
+      weak: "証明書が脆弱な暗号を使用しています。",
+      generic: "証明書が無効です。",
+    },
+    certWarning: {
+      title: "接続のプライバシーが保護されていません",
+      description: "{{host}} が提示した証明書を検証できませんでした。",
+      issuedBy: "発行元: {{issuer}}",
+      hsts: "{{host}} は安全な接続を必須としているため、続行できません。",
+      advanced: "詳細設定",
+      advancedDetails:
+        "続行すると、このタブはこのサイトに送信する内容の送信先を検証しません。ネットワークとサイトを信頼できる場合のみ続行してください。",
+      continue: "{{host}} に進む（安全ではありません）",
+      continueFailed: "このサイトに進めませんでした。もう一度お試しください。",
+      revoked: "{{host}} の承認が取り消されたため、ブラウザーは接続をブロックしました。",
+      reenableTrust:
+        "サイトの証明書がホストの認証局から発行されている場合は、このホストの設定で「ホストの認証局を信頼する」をオンにして、再読み込みしてください。",
+    },
+    trustAnchors: {
+      title: "ホストの認証局を信頼する",
+      description:
+        "このホストのネットワークを使用するタブは、企業のネットワーク検査など、ホストにインストールされた認証局が発行する証明書も受け入れます。",
+      warning:
+        "信頼できるホストでのみ有効にしてください。これらの認証局を管理する人は、これらのタブが送受信する内容を読み取れます。",
+      updateHost:
+        "ブラウザータブでこのホストの認証局を信頼するには、このホストを更新してください。",
+      changed:
+        "この設定を有効にした後でホストの認証局が変更されたため、設定をオフにしました。一覧を確認し、もう一度オンにして確定してください。",
+      unauthorized:
+        "この接続には、ホストの認証局を読み取る権限がありません。ホストの管理者にネットワークアクセスの許可を依頼してください。",
+      unavailable:
+        "現在、ホストの認証局を読み取れません。ホストとの接続を確認して、もう一度お試しください。",
+      listTitle: "ホストの認証局",
+      unnamed: "名前のない認証局",
+    },
+  },
   pluginCombobox: {
     searching: "検索中…",
     empty: "結果がありません",

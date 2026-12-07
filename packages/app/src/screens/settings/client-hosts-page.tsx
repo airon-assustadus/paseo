@@ -19,6 +19,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { useIsCompactFormFactor } from "@/constants/layout";
+import { getIsElectron } from "@/constants/platform";
 import { startDesktopDaemon, stopDesktopDaemon } from "@/desktop/daemon/desktop-daemon";
 import type { EnableBuiltInDaemonOption } from "@/desktop/hooks/use-enable-built-in-daemon-option";
 import { useDaemonStatus } from "@/desktop/hooks/use-daemon-status";
@@ -30,6 +31,7 @@ import { HostIconGlyph } from "@/hosts/host-icon-glyph";
 import { resolveHostRefusal } from "@/hosts/host-refusal";
 import { useHostMutations, useHostRuntimeSnapshot, useHosts } from "@/runtime/host-runtime";
 import { HostAppearanceSection } from "@/screens/settings/host-appearance-section";
+import { HostBrowserTrustSection } from "@/screens/settings/host-browser-trust-section";
 import { HostConnectionError } from "@/screens/settings/host-page";
 import { useSessionStore } from "@/stores/session-store";
 import { settingsStyles } from "@/styles/settings";
@@ -659,6 +661,7 @@ export function ClientHostDetailPage({
       <HostConnectionError serverId={serverId} />
       <ClientHostRoutesSection host={host} isLocalHost={isLocalDaemon} onAddHost={onAddHost} />
       <HostAppearanceSection host={host} />
+      {getIsElectron() && !isLocalDaemon ? <HostBrowserTrustSection serverId={serverId} /> : null}
       <RemoveClientHostSection
         host={host}
         isLocalDaemon={isLocalDaemon}

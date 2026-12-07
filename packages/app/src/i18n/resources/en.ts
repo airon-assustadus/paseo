@@ -1,6 +1,50 @@
 import { pluginGallery } from "./plugin-gallery";
 
 export const en = {
+  browserCertificates: {
+    sectionTitle: "Browser",
+    settingFailed: "Could not save or load this setting. Try again.",
+    notSecure: "Not secure",
+    notSecureDescription: "This tab uses a certificate exception for {{host}}",
+    certReason: {
+      unknownAuthority: "The certificate was issued by an authority this browser does not trust.",
+      nameMismatch: "The certificate was issued for a different site name.",
+      expired: "The certificate has expired or is not valid yet.",
+      revoked: "The certificate was revoked by its issuer.",
+      weak: "The certificate uses weak cryptography.",
+      generic: "The certificate is not valid.",
+    },
+    certWarning: {
+      title: "Your connection is not private",
+      description: "The certificate presented by {{host}} could not be verified.",
+      issuedBy: "Issued by {{issuer}}",
+      hsts: "{{host}} requires a secure connection, so you cannot continue to it.",
+      advanced: "Advanced",
+      advancedDetails:
+        "If you continue, this tab will not verify who receives what you send to this site. Continue only if you trust the network and the site.",
+      continue: "Continue to {{host}} (not secure)",
+      continueFailed: "Could not continue to this site. Try again.",
+      revoked: "The approval for {{host}} was removed, so the browser blocked the connection.",
+      reenableTrust:
+        "If the site's certificate comes from the host's certificate authorities, turn on \"Trust the host's certificate authorities\" in this host's settings and reload.",
+    },
+    trustAnchors: {
+      title: "Trust the host's certificate authorities",
+      description:
+        "Tabs that use this host's network also accept certificates issued by the authorities installed on the host, such as a company network inspection.",
+      warning:
+        "Turn this on only for a host you trust. Whoever controls these authorities can read what these tabs send and receive.",
+      updateHost: "Update this host to trust its certificate authorities in browser tabs.",
+      changed:
+        "The host's certificate authorities changed since you turned this on, so the setting was turned off. Review the list and turn it on again to confirm.",
+      unauthorized:
+        "This connection does not have permission to read the host's certificate authorities. Ask the host owner to allow network access.",
+      unavailable:
+        "The host's certificate authorities could not be read right now. Check the host connection and try again.",
+      listTitle: "Authorities from the host",
+      unnamed: "Unnamed authority",
+    },
+  },
   pluginCombobox: {
     searching: "Searching…",
     empty: "No results",

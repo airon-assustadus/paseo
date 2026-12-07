@@ -2,6 +2,47 @@ import { en, type TranslationResources } from "./en";
 import { pluginSettings } from "./plugin-settings";
 
 export const zhCN: TranslationResources = {
+  browserCertificates: {
+    sectionTitle: "浏览器",
+    settingFailed: "无法保存或加载此设置。请重试。",
+    notSecure: "不安全",
+    notSecureDescription: "此标签页对 {{host}} 使用了证书例外",
+    certReason: {
+      unknownAuthority: "证书由此浏览器不信任的机构颁发。",
+      nameMismatch: "证书是为其他网站名称颁发的。",
+      expired: "证书已过期或尚未生效。",
+      revoked: "证书已被颁发者吊销。",
+      weak: "证书使用了较弱的加密。",
+      generic: "证书无效。",
+    },
+    certWarning: {
+      title: "您的连接不是私密连接",
+      description: "无法验证 {{host}} 提供的证书。",
+      issuedBy: "颁发者：{{issuer}}",
+      hsts: "{{host}} 要求使用安全连接，因此无法继续。",
+      advanced: "高级",
+      advancedDetails:
+        "如果继续，此标签页将不会验证谁会收到您发送到此网站的内容。仅在您信任该网络和网站时才继续。",
+      continue: "继续前往 {{host}}（不安全）",
+      continueFailed: "无法继续前往此网站。请重试。",
+      revoked: "对 {{host}} 的批准已被移除，因此浏览器阻止了该连接。",
+      reenableTrust:
+        "如果该网站的证书由主机的证书颁发机构签发，请在此主机的设置中开启“信任主机的证书颁发机构”，然后重新加载。",
+    },
+    trustAnchors: {
+      title: "信任主机的证书颁发机构",
+      description:
+        "使用此主机网络的标签页也会接受主机上安装的证书颁发机构所颁发的证书，例如公司的网络检查。",
+      warning: "仅对您信任的主机开启。控制这些机构的人可以读取这些标签页收发的内容。",
+      updateHost: "请更新此主机，以便在浏览器标签页中信任其证书颁发机构。",
+      changed:
+        "自您开启以来，主机的证书颁发机构发生了变化，因此该设置已关闭。请查看列表并重新开启以确认。",
+      unauthorized: "此连接无权读取主机的证书颁发机构。请联系主机所有者允许网络访问。",
+      unavailable: "目前无法读取主机的证书颁发机构。请检查与主机的连接后重试。",
+      listTitle: "主机的证书颁发机构",
+      unnamed: "未命名的机构",
+    },
+  },
   pluginCombobox: {
     searching: "搜索中…",
     empty: "无结果",

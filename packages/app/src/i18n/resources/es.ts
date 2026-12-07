@@ -2,6 +2,52 @@ import { en, type TranslationResources } from "./en";
 import { pluginSettings } from "./plugin-settings";
 
 export const es: TranslationResources = {
+  browserCertificates: {
+    sectionTitle: "Navegador",
+    settingFailed: "No se pudo guardar o cargar esta opción. Inténtalo de nuevo.",
+    notSecure: "No seguro",
+    notSecureDescription: "Esta pestaña usa una excepción de certificado para {{host}}",
+    certReason: {
+      unknownAuthority:
+        "El certificado lo emitió una autoridad en la que este navegador no confía.",
+      nameMismatch: "El certificado se emitió para otro nombre de sitio.",
+      expired: "El certificado ha caducado o todavía no es válido.",
+      revoked: "El emisor revocó el certificado.",
+      weak: "El certificado usa criptografía débil.",
+      generic: "El certificado no es válido.",
+    },
+    certWarning: {
+      title: "Tu conexión no es privada",
+      description: "No se pudo verificar el certificado que presenta {{host}}.",
+      issuedBy: "Emitido por {{issuer}}",
+      hsts: "{{host}} exige una conexión segura, por lo que no puedes continuar.",
+      advanced: "Avanzado",
+      advancedDetails:
+        "Si continúas, esta pestaña no verificará quién recibe lo que envías a este sitio. Continúa solo si confías en la red y en el sitio.",
+      continue: "Continuar a {{host}} (no seguro)",
+      continueFailed: "No se pudo continuar a este sitio. Inténtalo de nuevo.",
+      revoked: "La aprobación de {{host}} se eliminó, por lo que el navegador bloqueó la conexión.",
+      reenableTrust:
+        'Si el certificado del sitio proviene de las autoridades de certificación del host, activa "Confiar en las autoridades de certificación del host" en los ajustes de este host y vuelve a cargar.',
+    },
+    trustAnchors: {
+      title: "Confiar en las autoridades de certificación del host",
+      description:
+        "Las pestañas que usan la red de este host también aceptan certificados emitidos por las autoridades instaladas en el host, como la inspección de red de una empresa.",
+      warning:
+        "Actívalo solo para un host en el que confíes. Quien controle estas autoridades puede leer lo que estas pestañas envían y reciben.",
+      updateHost:
+        "Actualiza este host para confiar en sus autoridades de certificación en las pestañas del navegador.",
+      changed:
+        "Las autoridades de certificación del host cambiaron desde que lo activaste, así que se desactivó. Revisa la lista y vuelve a activarlo para confirmar.",
+      unauthorized:
+        "Esta conexión no tiene permiso para leer las autoridades de certificación del host. Pide al responsable del host que permita el acceso a la red.",
+      unavailable:
+        "No se pudieron leer las autoridades de certificación del host en este momento. Comprueba la conexión con el host e inténtalo de nuevo.",
+      listTitle: "Autoridades del host",
+      unnamed: "Autoridad sin nombre",
+    },
+  },
   pluginCombobox: {
     searching: "Buscando…",
     empty: "Sin resultados",

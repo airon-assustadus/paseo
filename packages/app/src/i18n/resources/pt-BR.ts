@@ -2,6 +2,52 @@ import { en, type TranslationResources } from "./en";
 import { pluginSettings } from "./plugin-settings";
 
 export const ptBR: TranslationResources = {
+  browserCertificates: {
+    sectionTitle: "Navegador",
+    settingFailed: "Não foi possível salvar ou carregar esta opção. Tente novamente.",
+    notSecure: "Não seguro",
+    notSecureDescription: "Esta aba usa uma exceção de certificado para {{host}}",
+    certReason: {
+      unknownAuthority:
+        "O certificado foi emitido por uma autoridade em que este navegador não confia.",
+      nameMismatch: "O certificado foi emitido para outro nome de site.",
+      expired: "O certificado expirou ou ainda não é válido.",
+      revoked: "O certificado foi revogado pelo emissor.",
+      weak: "O certificado usa criptografia fraca.",
+      generic: "O certificado não é válido.",
+    },
+    certWarning: {
+      title: "Sua conexão não é particular",
+      description: "Não foi possível verificar o certificado apresentado por {{host}}.",
+      issuedBy: "Emitido por {{issuer}}",
+      hsts: "{{host}} exige uma conexão segura, por isso não é possível continuar.",
+      advanced: "Avançado",
+      advancedDetails:
+        "Se continuar, esta aba não verificará quem recebe o que você envia a este site. Continue só se confiar na rede e no site.",
+      continue: "Continuar para {{host}} (não seguro)",
+      continueFailed: "Não foi possível continuar para este site. Tente novamente.",
+      revoked: "A aprovação de {{host}} foi removida, por isso o navegador bloqueou a conexão.",
+      reenableTrust:
+        'Se o certificado do site vem das autoridades de certificação do host, ative "Confiar nas autoridades de certificação do host" nas configurações deste host e recarregue.',
+    },
+    trustAnchors: {
+      title: "Confiar nas autoridades de certificação do host",
+      description:
+        "As abas que usam a rede deste host também aceitam certificados emitidos pelas autoridades instaladas no host, como a inspeção de rede de uma empresa.",
+      warning:
+        "Ative somente para um host em que você confia. Quem controla essas autoridades pode ler o que estas abas enviam e recebem.",
+      updateHost:
+        "Atualize este host para confiar nas autoridades de certificação dele nas abas do navegador.",
+      changed:
+        "As autoridades de certificação do host mudaram desde que você ativou esta opção, então ela foi desligada. Revise a lista e ative de novo para confirmar.",
+      unauthorized:
+        "Esta conexão não tem permissão para ler as autoridades de certificação do host. Peça ao responsável pelo host para permitir o acesso à rede.",
+      unavailable:
+        "Não foi possível ler as autoridades de certificação do host agora. Verifique a conexão com o host e tente novamente.",
+      listTitle: "Autoridades do host",
+      unnamed: "Autoridade sem nome",
+    },
+  },
   pluginCombobox: {
     searching: "Pesquisando…",
     empty: "Nenhum resultado",

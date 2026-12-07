@@ -2,6 +2,50 @@ import { en, type TranslationResources } from "./en";
 import { pluginSettings } from "./plugin-settings";
 
 export const ko: TranslationResources = {
+  browserCertificates: {
+    sectionTitle: "브라우저",
+    settingFailed: "이 설정을 저장하거나 불러올 수 없습니다. 다시 시도하세요.",
+    notSecure: "안전하지 않음",
+    notSecureDescription: "이 탭은 {{host}}에 대한 인증서 예외를 사용합니다",
+    certReason: {
+      unknownAuthority: "이 브라우저가 신뢰하지 않는 기관에서 인증서를 발급했습니다.",
+      nameMismatch: "인증서가 다른 사이트 이름으로 발급되었습니다.",
+      expired: "인증서가 만료되었거나 아직 유효하지 않습니다.",
+      revoked: "발급자가 인증서를 해지했습니다.",
+      weak: "인증서가 취약한 암호화를 사용합니다.",
+      generic: "인증서가 유효하지 않습니다.",
+    },
+    certWarning: {
+      title: "비공개 연결이 아닙니다",
+      description: "{{host}}에서 제시한 인증서를 확인할 수 없습니다.",
+      issuedBy: "발급자: {{issuer}}",
+      hsts: "{{host}}은(는) 보안 연결을 요구하므로 계속할 수 없습니다.",
+      advanced: "고급",
+      advancedDetails:
+        "계속하면 이 탭은 이 사이트로 보내는 내용을 누가 받는지 확인하지 않습니다. 네트워크와 사이트를 신뢰하는 경우에만 계속하세요.",
+      continue: "{{host}}(으)로 계속(안전하지 않음)",
+      continueFailed: "이 사이트로 계속할 수 없습니다. 다시 시도하세요.",
+      revoked: "{{host}}에 대한 승인이 제거되어 브라우저가 연결을 차단했습니다.",
+      reenableTrust:
+        '사이트 인증서가 호스트의 인증 기관에서 발급된 것이라면 이 호스트의 설정에서 "호스트의 인증 기관 신뢰"를 켜고 새로고침하세요.',
+    },
+    trustAnchors: {
+      title: "호스트의 인증 기관 신뢰",
+      description:
+        "이 호스트의 네트워크를 사용하는 탭은 회사 네트워크 검사 등 호스트에 설치된 인증 기관이 발급한 인증서도 허용합니다.",
+      warning:
+        "신뢰하는 호스트에서만 켜세요. 이 인증 기관을 제어하는 사람은 이 탭이 주고받는 내용을 읽을 수 있습니다.",
+      updateHost: "브라우저 탭에서 이 호스트의 인증 기관을 신뢰하려면 이 호스트를 업데이트하세요.",
+      changed:
+        "켠 이후 호스트의 인증 기관이 변경되어 설정이 꺼졌습니다. 목록을 확인한 뒤 다시 켜서 확정하세요.",
+      unauthorized:
+        "이 연결에는 호스트의 인증 기관을 읽을 권한이 없습니다. 호스트 관리자에게 네트워크 접근을 허용해 달라고 요청하세요.",
+      unavailable:
+        "지금은 호스트의 인증 기관을 읽을 수 없습니다. 호스트 연결을 확인하고 다시 시도하세요.",
+      listTitle: "호스트의 인증 기관",
+      unnamed: "이름 없는 인증 기관",
+    },
+  },
   pluginCombobox: {
     searching: "검색 중…",
     empty: "결과 없음",

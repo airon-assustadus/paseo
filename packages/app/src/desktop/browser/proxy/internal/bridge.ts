@@ -8,6 +8,7 @@ import {
 import { i18n } from "@/i18n/i18next";
 import { getHostRuntimeStore } from "@/runtime/host-runtime";
 import { useSessionStore } from "@/stores/session-store";
+import { installTrustAnchorFetchResponder } from "../certificates/trust-anchors";
 import {
   classifyHostBrowserRouting,
   routedOriginServerId,
@@ -112,6 +113,11 @@ export function installBrowserProxyRendererBridge(): void {
     if (isTicketRequestEvent(payload)) {
       void handleTicketRequest(payload);
     }
+  });
+
+  installTrustAnchorFetchResponder({
+    resolveClient: (serverId) => getHostRuntimeStore().getSnapshot(serverId)?.client ?? null,
+    onError: (error) => console.warn("[browser-proxy] trust anchor fetch failed", error),
   });
 
   void desktop.events.on("browser-proxy-status", (payload) => {

@@ -90,6 +90,13 @@ import {
   takeResidentBrowserWebview,
 } from "../resident-webviews";
 import { useHostBrowserProxy, type BrowserProxyPaneState } from "../proxy";
+import type { CertWarningInfo } from "../proxy/certificates/cert-warning";
+import { CertWarningPage } from "../proxy/certificates/cert-warning-page";
+import { isHostBrowserPartition } from "../proxy/certificates/contract";
+import { InsecureConnectionBadge } from "../proxy/certificates/insecure-connection-badge";
+import { getLoadUrlRejectionFailure } from "../proxy/certificates/load-error";
+import { supportsNetworkTunnelTrustAnchors } from "../proxy/certificates/trust-anchors";
+import { useRoutedCertWarning } from "../proxy/certificates/use-cert-warning";
 import { isAgentInputMovingFocus } from "../automation/focus-guard";
 import {
   createElementSelectorController,
@@ -834,6 +841,18 @@ export function BrowserPane({
     profileSlug,
   });
   const activePartition = proxyState.kind === "ready" ? proxyState.partition : null;
+  const routedPartition = isHostBrowserPartition(activePartition) ? activePartition : null;
+  const trustAnchorsFeature = useSessionStore((state) =>
+    supportsNetworkTunnelTrustAnchors(state.sessions[serverId]?.serverInfo?.features),
+  );
+  const certWarning = useRoutedCertWarning({
+    serverId,
+    enabled: trustAnchorsFeature,
+    partition: routedPartition,
+    pageUrl: browser?.url ?? null,
+  });
+  const resetCertWarning = certWarning.reset;
+  const reportCertFailure = certWarning.report;
   const browserViewport = browser?.viewport ?? RESPONSIVE_BROWSER_VIEWPORT;
   const browserViewportRef = useRef(browserViewport);
   browserViewportRef.current = browserViewport;
@@ -922,6 +941,37 @@ export function BrowserPane({
 
   const updateBrowserRef = useRef(updateBrowser);
   updateBrowserRef.current = updateBrowser;
+
+  // One path for a failed load, whether it arrived as `did-fail-load` or as the rejection of
+  // `loadURL()`. A certificate failure or a revoked approval on a host-routed tab gets the warning
+  // page instead of a blank tab; the plain message remains the fallback when the desktop cannot
+  // describe it.
+  const handleLoadFailure = useCallback(
+    (failure: unknown, partition: string | null, plainMessage: string | null) => {
+      const showPlainError = () => {
+        if (!plainMessage) {
+          return;
+        }
+        updateBrowserRef.current(browserIdRef.current, {
+          isLoading: false,
+          lastError: plainMessage,
+        });
+      };
+      if (
+        isHostBrowserPartition(partition) &&
+        reportCertFailure(failure, partition, showPlainError)
+      ) {
+        updateBrowserRef.current(browserIdRef.current, { isLoading: false, lastError: null });
+        return;
+      }
+      showPlainError();
+    },
+    [reportCertFailure],
+  );
+  const handleLoadFailureRef = useRef(handleLoadFailure);
+  handleLoadFailureRef.current = handleLoadFailure;
+  const resetCertWarningRef = useRef(resetCertWarning);
+  resetCertWarningRef.current = resetCertWarning;
 
   const selectUrlBar = useCallback(() => {
     window.setTimeout(() => {
@@ -1026,6 +1076,7 @@ export function BrowserPane({
 
     const handleStartLoading = () => {
       selectorControllerRef.current?.stopForWebview(webview);
+      resetCertWarningRef.current();
       updateBrowser(browserId, { isLoading: true, lastError: null });
       syncNavigationState({ syncUrl: false });
     };
@@ -1058,6 +1109,7 @@ export function BrowserPane({
       syncNavigationState();
     };
     const handleWillNavigate = (event: Event) => {
+      resetCertWarningRef.current();
       const nextUrl =
         typeof (event as Event & { url?: unknown }).url === "string"
           ? ((event as Event & { url?: string }).url ?? "")
@@ -1089,13 +1141,7 @@ export function BrowserPane({
     };
     const handleLoadFailed = (event: Event) => {
       const message = getWebviewLoadErrorMessage(event, browserErrorLabelsRef.current.failedToLoad);
-      if (!message) {
-        return;
-      }
-      updateBrowserRef.current(browserIdRef.current, {
-        isLoading: false,
-        lastError: message,
-      });
+      handleLoadFailureRef.current(event, webview.getAttribute("partition"), message);
     };
     const handleDomReady = () => {
       syncNavigationState();
@@ -1205,6 +1251,7 @@ export function BrowserPane({
         return;
       }
       const normalizedUrl = normalizeWorkspaceBrowserUrl(nextUrl);
+      resetCertWarning();
       const unsafeNavigationMessage = getUnsafeNavigationMessage(normalizedUrl, browserErrorLabels);
       const previousUrl = browserRef.current?.url ?? initialUrlRef.current;
       if (unsafeNavigationMessage) {
@@ -1238,13 +1285,11 @@ export function BrowserPane({
       if (webview?.loadURL) {
         void webview.loadURL(normalizedUrl).catch((error: unknown) => {
           const message = getLoadUrlRejectionMessage(error, browserErrorLabels.failedToLoad);
-          if (!message) {
-            return;
-          }
-          updateBrowserRef.current(browserIdRef.current, {
-            isLoading: false,
-            lastError: message,
-          });
+          handleLoadFailureRef.current(
+            getLoadUrlRejectionFailure(error, normalizedUrl) ?? error,
+            webview.getAttribute("partition"),
+            message,
+          );
         });
         return;
       }
@@ -1252,9 +1297,14 @@ export function BrowserPane({
         webview.setAttribute("src", normalizedUrl);
       }
     },
-    [browserErrorLabels],
+    [browserErrorLabels, resetCertWarning],
   );
   navigateRef.current = navigate;
+
+  const continueCertWarning = certWarning.continueAnyway;
+  const handleContinueCertWarning = useCallback(() => {
+    void continueCertWarning(navigate);
+  }, [continueCertWarning, navigate]);
 
   const refetchCatalog = catalog.refetch;
   const refreshProfiles = useCallback(() => {
@@ -1792,6 +1842,10 @@ export function BrowserPane({
             onToggle={handleToggleRoutingMode}
           />
         ) : null}
+        <InsecureConnectionBadge
+          visible={routedPartition !== null && certWarning.insecure}
+          host={certWarning.insecureHost}
+        />
         <View style={styles.urlBarWrap}>
           <TextInput
             accessibilityLabel={t("workspace.browser.controls.browserUrl")}
@@ -1885,6 +1939,16 @@ export function BrowserPane({
               ref: setWebviewHostNode,
               style: webviewHostStyle,
             })}
+            {certWarning.warning && isPresented ? (
+              <CertWarningOverlay
+                anchor={webviewClipRef.current}
+                info={certWarning.warning.info}
+                reenableTrust={certWarning.warning.reenableTrust}
+                busy={certWarning.busy}
+                failed={certWarning.failed}
+                onContinue={handleContinueCertWarning}
+              />
+            ) : null}
             {pendingSelection ? (
               <BrowserElementAnnotationCard
                 anchor={webviewClipRef.current}
@@ -1987,6 +2051,41 @@ function BrowserElementAnnotationCard({
           </Button>
         </View>
       </View>
+    </View>,
+    getOverlayRoot(),
+  );
+}
+
+// The webview paints in its own plane above the pane, so the warning page has to be portaled
+// into the overlay root over the clip bounds, as the annotation card is.
+function CertWarningOverlay({
+  anchor,
+  info,
+  busy,
+  failed,
+  reenableTrust,
+  onContinue,
+}: {
+  anchor: HTMLElement | null;
+  info: CertWarningInfo;
+  busy: boolean;
+  failed: boolean;
+  reenableTrust: boolean;
+  onContinue: () => void;
+}) {
+  const bounds = useElementBounds(anchor);
+  if (!bounds) {
+    return null;
+  }
+  return createPortal(
+    <View style={[styles.certWarningOverlay, bounds]} pointerEvents="auto">
+      <CertWarningPage
+        info={info}
+        busy={busy}
+        failed={failed}
+        reenableTrust={reenableTrust}
+        onContinue={onContinue}
+      />
     </View>,
     getOverlayRoot(),
   );
@@ -2128,6 +2227,10 @@ const styles = StyleSheet.create((theme) => ({
   toolbarTooltipText: {
     fontSize: theme.fontSize.sm,
     color: theme.colors.popoverForeground,
+  },
+  certWarningOverlay: {
+    position: "absolute",
+    zIndex: 1,
   },
   annotationOverlay: {
     position: "absolute",

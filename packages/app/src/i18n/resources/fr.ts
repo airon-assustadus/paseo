@@ -2,6 +2,52 @@ import { en, type TranslationResources } from "./en";
 import { pluginSettings } from "./plugin-settings";
 
 export const fr: TranslationResources = {
+  browserCertificates: {
+    sectionTitle: "Navigateur",
+    settingFailed: "Impossible d’enregistrer ou de charger ce réglage. Réessayez.",
+    notSecure: "Non sécurisé",
+    notSecureDescription: "Cet onglet utilise une exception de certificat pour {{host}}",
+    certReason: {
+      unknownAuthority:
+        "Le certificat a été émis par une autorité à laquelle ce navigateur ne fait pas confiance.",
+      nameMismatch: "Le certificat a été émis pour un autre nom de site.",
+      expired: "Le certificat a expiré ou n'est pas encore valide.",
+      revoked: "Le certificat a été révoqué par son émetteur.",
+      weak: "Le certificat utilise un chiffrement faible.",
+      generic: "Le certificat n'est pas valide.",
+    },
+    certWarning: {
+      title: "Votre connexion n'est pas privée",
+      description: "Le certificat présenté par {{host}} n'a pas pu être vérifié.",
+      issuedBy: "Émis par {{issuer}}",
+      hsts: "{{host}} exige une connexion sécurisée, vous ne pouvez donc pas continuer.",
+      advanced: "Avancé",
+      advancedDetails:
+        "Si vous continuez, cet onglet ne vérifiera pas qui reçoit ce que vous envoyez à ce site. Ne continuez que si vous faites confiance au réseau et au site.",
+      continue: "Continuer vers {{host}} (non sécurisé)",
+      continueFailed: "Impossible de continuer vers ce site. Réessayez.",
+      revoked: "L'approbation de {{host}} a été retirée, le navigateur a donc bloqué la connexion.",
+      reenableTrust:
+        "Si le certificat du site provient des autorités de certification de l'hôte, activez « Faire confiance aux autorités de certification de l'hôte » dans les réglages de cet hôte, puis rechargez.",
+    },
+    trustAnchors: {
+      title: "Faire confiance aux autorités de certification de l'hôte",
+      description:
+        "Les onglets qui utilisent le réseau de cet hôte acceptent aussi les certificats émis par les autorités installées sur l'hôte, comme l'inspection réseau d'une entreprise.",
+      warning:
+        "Activez cette option uniquement pour un hôte de confiance. Quiconque contrôle ces autorités peut lire ce que ces onglets envoient et reçoivent.",
+      updateHost:
+        "Mettez à jour cet hôte pour faire confiance à ses autorités de certification dans les onglets du navigateur.",
+      changed:
+        "Les autorités de certification de l'hôte ont changé depuis l'activation, l'option a donc été désactivée. Vérifiez la liste et réactivez-la pour confirmer.",
+      unauthorized:
+        "Cette connexion n'a pas l'autorisation de lire les autorités de certification de l'hôte. Demandez au responsable de l'hôte d'autoriser l'accès au réseau.",
+      unavailable:
+        "Impossible de lire les autorités de certification de l'hôte pour le moment. Vérifiez la connexion à l'hôte et réessayez.",
+      listTitle: "Autorités de l'hôte",
+      unnamed: "Autorité sans nom",
+    },
+  },
   pluginCombobox: {
     searching: "Recherche…",
     empty: "Aucun résultat",
