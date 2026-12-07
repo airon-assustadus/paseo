@@ -41,7 +41,7 @@ export const ptBR: TranslationResources = {
       changed:
         "As autoridades de certificação do host mudaram desde que você ativou esta opção, então ela foi desligada. Revise a lista e ative de novo para confirmar.",
       unauthorized:
-        "Esta conexão não tem permissão para ler as autoridades de certificação do host. Peça ao responsável pelo host para permitir o acesso à rede.",
+        "Esta conexão não tem permissão para ler as autoridades de certificação do host. Ela precisa de acesso de escrita aos workspaces deste host.",
       unavailable:
         "Não foi possível ler as autoridades de certificação do host agora. Verifique a conexão com o host e tente novamente.",
       listTitle: "Autoridades do host",

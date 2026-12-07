@@ -38,7 +38,7 @@ export const en = {
       changed:
         "The host's certificate authorities changed since you turned this on, so the setting was turned off. Review the list and turn it on again to confirm.",
       unauthorized:
-        "This connection does not have permission to read the host's certificate authorities. Ask the host owner to allow network access.",
+        "This connection does not have permission to read the host's certificate authorities. It needs write access to this host's workspaces.",
       unavailable:
         "The host's certificate authorities could not be read right now. Check the host connection and try again.",
       listTitle: "Authorities from the host",

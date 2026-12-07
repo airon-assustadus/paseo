@@ -41,7 +41,7 @@ export const fr: TranslationResources = {
       changed:
         "Les autorités de certification de l'hôte ont changé depuis l'activation, l'option a donc été désactivée. Vérifiez la liste et réactivez-la pour confirmer.",
       unauthorized:
-        "Cette connexion n'a pas l'autorisation de lire les autorités de certification de l'hôte. Demandez au responsable de l'hôte d'autoriser l'accès au réseau.",
+        "Cette connexion n'a pas l'autorisation de lire les autorités de certification de l'hôte. Elle a besoin d'un accès en écriture aux espaces de travail de cet hôte.",
       unavailable:
         "Impossible de lire les autorités de certification de l'hôte pour le moment. Vérifiez la connexion à l'hôte et réessayez.",
       listTitle: "Autorités de l'hôte",

@@ -41,7 +41,7 @@ export const es: TranslationResources = {
       changed:
         "Las autoridades de certificación del host cambiaron desde que lo activaste, así que se desactivó. Revisa la lista y vuelve a activarlo para confirmar.",
       unauthorized:
-        "Esta conexión no tiene permiso para leer las autoridades de certificación del host. Pide al responsable del host que permita el acceso a la red.",
+        "Esta conexión no tiene permiso para leer las autoridades de certificación del host. Necesita acceso de escritura a los espacios de trabajo de este host.",
       unavailable:
         "No se pudieron leer las autoridades de certificación del host en este momento. Comprueba la conexión con el host e inténtalo de nuevo.",
       listTitle: "Autoridades del host",

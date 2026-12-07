@@ -37,7 +37,7 @@ export const zhCN: TranslationResources = {
       updateHost: "请更新此主机，以便在浏览器标签页中信任其证书颁发机构。",
       changed:
         "自您开启以来，主机的证书颁发机构发生了变化，因此该设置已关闭。请查看列表并重新开启以确认。",
-      unauthorized: "此连接无权读取主机的证书颁发机构。请联系主机所有者允许网络访问。",
+      unauthorized: "此连接无权读取主机的证书颁发机构。它需要对此主机工作区的写入权限。",
       unavailable: "目前无法读取主机的证书颁发机构。请检查与主机的连接后重试。",
       listTitle: "主机的证书颁发机构",
       unnamed: "未命名的机构",
