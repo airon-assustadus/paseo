@@ -17,6 +17,14 @@ export interface AppUpdateDownloadProgress {
   bytesPerSecond: number;
 }
 
+// Private builds (`X.Y.Z-pr.<pr>.<build>` or `X.Y.Z-beta.N.pr.<pr>.<build>`) are installed from their own kits. The public
+// feed would replace them with a release that lacks their changes, so they never check it.
+const PRIVATE_BUILD_VERSION = /[.-]pr\.\d+\.\d+$/;
+
+export function isPrivateBuildVersion(version: string): boolean {
+  return PRIVATE_BUILD_VERSION.test(version);
+}
+
 export interface AppUpdateCheckResult {
   hasUpdate: boolean;
   readyToInstall: boolean;
@@ -515,7 +523,7 @@ export function createAppUpdateService(deps: AppUpdateServiceDeps): AppUpdateSer
     { currentVersion, releaseChannel, intent, autoDownload }: UpdateCheckInput,
     { spaced }: { spaced: boolean },
   ): Promise<AppUpdateCheckResult> {
-    if (!deps.isPackaged()) {
+    if (!deps.isPackaged() || isPrivateBuildVersion(currentVersion)) {
       return buildCheckResult({
         currentVersion,
         hasUpdate: false,

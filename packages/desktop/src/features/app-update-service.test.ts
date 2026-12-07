@@ -15,6 +15,7 @@ import {
   createAppUpdateService,
   type AppUpdateCheckResult,
   type AppUpdateDownloadProgress,
+  isPrivateBuildVersion,
   type AppUpdateInstallRequest,
   type AppUpdateRuntime,
   type AppUpdateRuntimeConfiguration,
@@ -220,6 +221,23 @@ const rolledOutUpdate = {
 };
 
 describe("app update service", () => {
+  it("never offers a public release to a private build", async () => {
+    const { runtime, service } = createService();
+    runtime.nextCheck({ isUpdateAvailable: true, updateInfo: rolledOutUpdate });
+
+    const result = await service.checkForAppUpdate({
+      currentVersion: "1.2.3-beta.1.pr.6534.3",
+      releaseChannel: "beta",
+      intent: "manual",
+    });
+
+    expect(result.hasUpdate).toBe(false);
+    expect(result.readyToInstall).toBe(false);
+    expect(isPrivateBuildVersion("0.20.1-pr.6534.4")).toBe(true);
+    expect(isPrivateBuildVersion("1.2.3-beta.1")).toBe(false);
+    expect(isPrivateBuildVersion("1.2.3")).toBe(false);
+  });
+
   it("does not expose automatic stable updates before the user is admitted to rollout", async () => {
     const { runtime, service } = createService();
     runtime.nextCheck({ isUpdateAvailable: true, updateInfo: rolledOutUpdate });
