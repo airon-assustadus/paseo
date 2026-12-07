@@ -29,10 +29,34 @@ interface DesktopSettingsPatch {
   daemon?: Partial<DesktopSettings["daemon"]>;
 }
 
+const BrowserTrustSettingsSchema = z.object({
+  enabled: z.boolean(),
+  pinnedFingerprints: z.array(z.string().regex(/^[0-9a-f]{64}$/)).max(64),
+  pinnedAnchors: z
+    .array(
+      z.object({
+        pem: z.string().refine((pem) => Buffer.byteLength(pem) <= 8192),
+        fingerprintSha256: z.string().regex(/^[0-9a-f]{64}$/),
+        subjectCN: z.string().max(8192),
+      }),
+    )
+    .max(64)
+    .refine(
+      (anchors) =>
+        anchors.reduce((total, anchor) => total + Buffer.byteLength(anchor.pem), 0) <= 262144,
+    )
+    .optional(),
+});
+
+/** Per-host trust in the host's certificate authorities for routed browser tabs, by serverId. */
+export type BrowserTrustSettings = z.infer<typeof BrowserTrustSettingsSchema>;
+
 export interface DesktopSettingsStore {
   get(): Promise<DesktopSettings>;
   patch(patch: unknown): Promise<DesktopSettings>;
   migrateLegacyRendererSettings(legacySettings: unknown): Promise<DesktopSettings>;
+  getBrowserTrust(): Promise<Record<string, BrowserTrustSettings>>;
+  setBrowserTrustHost(serverId: string, trust: BrowserTrustSettings): Promise<void>;
 }
 
 export const DEFAULT_DESKTOP_SETTINGS: DesktopSettings = {
@@ -97,6 +121,7 @@ const PersistedDocumentSchema = z
     version: z.literal(1).catch(1),
     settings: DesktopSettingsSchema,
     migrations: MigrationsSchema,
+    browserTrust: z.record(z.string(), BrowserTrustSettingsSchema).catch(() => ({})),
   })
   .catch(() => buildDefaultDocument());
 
@@ -142,6 +167,7 @@ function buildDefaultDocument(): PersistedDesktopSettingsDocument {
       legacyRendererSettingsImported: false,
       daemonStopOnQuitDefaultApplied: true,
     },
+    browserTrust: {},
   };
 }
 
@@ -355,6 +381,21 @@ export function createDesktopSettingsStore({
           },
         });
         return toDesktopSettings(next);
+      });
+    },
+
+    async getBrowserTrust(): Promise<Record<string, BrowserTrustSettings>> {
+      const document = await enqueueOperation(() => loadDocumentUnlocked());
+      return structuredClone(document.browserTrust);
+    },
+
+    setBrowserTrustHost(serverId, trust): Promise<void> {
+      return enqueueOperation(async () => {
+        const current = await loadDocumentUnlocked();
+        await writeDocument({
+          ...current,
+          browserTrust: { ...current.browserTrust, [serverId]: structuredClone(trust) },
+        });
       });
     },
   };

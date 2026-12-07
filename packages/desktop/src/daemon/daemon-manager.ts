@@ -588,8 +588,12 @@ export function createDaemonCommandHandlers(options?: {
   };
 }
 
-export function registerDaemonManager(options?: { attachments?: DesktopAttachmentManager }): void {
-  const handlers = createDaemonCommandHandlers(options);
+export function registerDaemonManager(options?: {
+  attachments?: DesktopAttachmentManager;
+  /** Feature commands served on the same `paseo:invoke` channel. */
+  additionalHandlers?: Record<string, DesktopCommandHandler>;
+}): void {
+  const handlers = { ...createDaemonCommandHandlers(options), ...options?.additionalHandlers };
 
   ipcMain.handle("paseo:invoke", async (event, command: string, args?: Record<string, unknown>) => {
     const handler = handlers[command];

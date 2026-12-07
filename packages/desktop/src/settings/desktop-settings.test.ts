@@ -435,3 +435,37 @@ describe("desktop-settings", () => {
     expect(persisted.settings.tray).toEqual({ enabled: true });
   });
 });
+
+describe("browser certificate pin settings", () => {
+  it("persists pins and PEMs per host beside renderer settings and routing", async () => {
+    const userDataPath = await createTempUserDataDir();
+    try {
+      const store = createDesktopSettingsStore({ userDataPath });
+      const pinnedAnchors = [
+        { pem: "saved PEM", fingerprintSha256: "ab".repeat(32), subjectCN: "Development CA" },
+      ];
+      const first = { enabled: true, pinnedFingerprints: ["ab".repeat(32)], pinnedAnchors };
+      await Promise.all([
+        store.setBrowserTrustHost("first", first),
+        store.setBrowserTrustHost("second", { enabled: false, pinnedFingerprints: [] }),
+        store.patch({ releaseChannel: "beta" }),
+      ]);
+      first.pinnedFingerprints.push("cd".repeat(32));
+      const restarted = createDesktopSettingsStore({ userDataPath });
+      expect(await restarted.getBrowserTrust()).toEqual({
+        first: { enabled: true, pinnedFingerprints: ["ab".repeat(32)], pinnedAnchors },
+        second: { enabled: false, pinnedFingerprints: [] },
+      });
+      const persisted = JSON.parse(await readFile(settingsFilePath(userDataPath), "utf8"));
+      expect(persisted.settings.browserTrust).toBeUndefined();
+      expect(persisted.settings.releaseChannel).toBe("beta");
+      expect(persisted.browserTrust.first).toEqual({
+        enabled: true,
+        pinnedFingerprints: ["ab".repeat(32)],
+        pinnedAnchors,
+      });
+    } finally {
+      await rm(userDataPath, { recursive: true, force: true });
+    }
+  });
+});

@@ -251,6 +251,49 @@ describe("BrowserProxyManager", () => {
     expect(statuses.some((s) => s.status === "reconnecting")).toBe(true);
   });
 
+  test("runs onSessionBound before the partition is exposed, and a failing hook fails the bind", async () => {
+    const session = createFakeSession();
+    const seenAllowed: boolean[] = [];
+    let failHook = false;
+    const bound: Array<{ serverId: string; partition: string }> = [];
+    const manager: BrowserProxyManager = createBrowserProxyManager({
+      verifySocketOwner: async () => true,
+      requestTicket: async () => "ticket-1",
+      openTunnelWire: async () => createEchoTunnelWire().wire,
+      getSessionForPartition: () => session,
+      onSessionBound: async (input) => {
+        bound.push(input);
+        seenAllowed.push(manager.isAllowedHostPartition(input.partition));
+        if (failHook) throw new Error("certificate hook failed");
+      },
+    });
+    managers.push(manager);
+    const partition = getBrowserPartition({ kind: "host", serverId: "remote-1" }, "default");
+
+    const ready = await manager.ensureHostProxy({
+      serverId: "remote-1",
+      target: "tcp://10.0.0.5:6767",
+    });
+    expect(ready.status).toBe("ready");
+    expect(bound).toEqual([{ serverId: "remote-1", partition }]);
+    expect(seenAllowed).toEqual([false]);
+    expect(manager.isAllowedHostPartition(partition)).toBe(true);
+
+    failHook = true;
+    const failed = await manager.ensureHostProxy({
+      serverId: "remote-2",
+      target: "tcp://10.0.0.6:6767",
+    });
+    expect(failed.status).toBe("error");
+    expect(failed.error).toBe("certificate hook failed");
+    expect(failed.profilePartitions).toEqual({});
+    expect(
+      manager.isAllowedHostPartition(
+        getBrowserPartition({ kind: "host", serverId: "remote-2" }, "default"),
+      ),
+    ).toBe(false);
+  });
+
   test("rejects SOCKS5 connections from unauthorized OS socket owners before handshake", async () => {
     const wire = createEchoTunnelWire();
     const session = createFakeSession();

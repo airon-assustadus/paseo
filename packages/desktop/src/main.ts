@@ -102,6 +102,10 @@ import {
   applyProxiedWebContentsPolicy,
   createElectronBrowserProxyController,
 } from "./features/browser-proxy/index.js";
+import { BrowserCertificates } from "./features/browser-proxy/certificates/certificates.js";
+import { createBrowserCertificateCommandHandlers } from "./features/browser-proxy/certificates/commands.js";
+import { createHstsPreloadProbe } from "./features/browser-proxy/certificates/hsts-probe.js";
+import { TrustAnchorFetch } from "./features/browser-proxy/certificates/trust-anchor-fetch.js";
 import { parseOpenProjectPathFromArgv } from "./open-project-routing.js";
 import {
   createDesktopWindowOwner,
@@ -228,8 +232,88 @@ function readActiveBrowserInput(
 
 const browserKeyboard = new BrowserKeyboard(getPaseoBrowserWebviewRegistry());
 browserKeyboard.registerIpc();
+/** Main app windows. Only they may read or change certificate trust; guests and popups may not. */
+const trustedAppWindowIds = new Set<number>();
+
+function emitAppWindowEvent(senderId: number, event: string, payload: unknown): boolean {
+  if (!trustedAppWindowIds.has(senderId)) return false;
+  const contents = webContents.fromId(senderId);
+  if (!contents || contents.isDestroyed()) return false;
+  contents.send(`paseo:event:${event}`, payload);
+  return true;
+}
+
+const browserCertificates = new BrowserCertificates({
+  log: (event, details) => log.warn("[browser-certificates]", event, details),
+  settings: {
+    getBrowserTrust: () => getDesktopSettingsStore().getBrowserTrust(),
+    setBrowserTrustHost: (serverId, trust) =>
+      getDesktopSettingsStore().setBrowserTrustHost(serverId, trust),
+  },
+  probeHsts: createHstsPreloadProbe({
+    createSession: () => session.fromPartition("paseo-hsts", { cache: false }),
+    request: (options) => net.request(options),
+  }),
+  broadcast: (event, payload) => {
+    for (const windowId of trustedAppWindowIds) emitAppWindowEvent(windowId, event, payload);
+  },
+});
+const trustAnchorFetch = new TrustAnchorFetch(({ senderId, event, payload }) =>
+  emitAppWindowEvent(senderId, event, payload),
+);
+
+const certificateGuestIds = new Set<number>();
+function trackCertificateGuest(contents: Electron.WebContents): void {
+  certificateGuestIds.add(contents.id);
+  contents.on("did-start-navigation", (_event, _url, isSameDocument, isMainFrame) => {
+    if (isMainFrame && !isSameDocument) browserCertificates.forgetGuest(contents.id);
+  });
+  contents.once("destroyed", () => {
+    certificateGuestIds.delete(contents.id);
+    browserCertificates.forgetGuest(contents.id);
+  });
+}
+
+// Decide once at app level: the guest also emits this event, and deciding in both places runs
+// the callback twice.
+app.on("certificate-error", (event, contents, url, error, certificate, callback, isMainFrame) => {
+  if (!certificateGuestIds.has(contents.id)) return;
+  const accepted = browserCertificates.decide({
+    session: contents.session,
+    guestId: contents.id,
+    url,
+    error,
+    certificate,
+    isMainFrame,
+  });
+  if (accepted === null) return;
+  if (accepted) event.preventDefault();
+  callback(accepted);
+});
+
+function isRoutedPartitionActive(partition: string): boolean {
+  return browserProxy.manager.isAllowedHostPartition(partition);
+}
+
+function refreshHostTrust(serverId: string): void {
+  void browserCertificates
+    .getState(serverId, trustAnchorFetch.source(serverId, [...trustedAppWindowIds]))
+    .catch((error: unknown) => {
+      log.warn("[browser-certificates] trust refresh failed", { serverId, error: String(error) });
+    });
+}
+
 const browserProxy = createElectronBrowserProxyController({
   readLocalCredential: readDesktopManagedLocalCredential,
+  onSessionBound: ({ serverId, partition }) =>
+    browserCertificates.registerSession({
+      serverId,
+      partition,
+      session: session.fromPartition(partition),
+      active: () => isRoutedPartitionActive(partition),
+    }),
+  onHostReady: refreshHostTrust,
+  onHostReleased: (serverId) => browserCertificates.reconfigure(serverId),
 });
 
 function showBrowserWebviewContextMenu(
@@ -325,6 +409,7 @@ function installBrowserWindowOpenHandler(input: {
   contents.on("did-create-window", (popupWindow) => {
     const popupContents = popupWindow.webContents;
     applyProxiedWebContentsPolicy(popupContents, browserProxy.manager);
+    trackCertificateGuest(popupContents);
     registerBrowserWebviewNavigationGuards(popupContents);
     popupContents.on("context-menu", (_event, params) => {
       showBrowserWebviewContextMenu(popupWindow, popupContents, params);
@@ -655,6 +740,7 @@ ipcMain.handle("paseo:browser:open-devtools", (event, browserId: unknown) => {
 });
 
 ipcMain.handle("paseo:browser:clear-profile", async (_event, rawInput?: unknown) => {
+  await browserCertificates.invalidate();
   const options =
     typeof rawInput === "object" && rawInput !== null && !Array.isArray(rawInput)
       ? (rawInput as { slug?: unknown; legacyBrowserIds?: unknown; hostServerIds?: unknown })
@@ -908,6 +994,7 @@ async function createWindow(
   applyDesktopWindowChromeMode({ win: mainWindow, mode: DESKTOP_WINDOW_CHROME_MODE });
 
   const webContentsId = mainWindow.webContents.id;
+  trustedAppWindowIds.add(webContentsId);
   desktopAttachments.registerWindow(webContentsId);
   options.onCreated?.(webContentsId);
   mainWindow.webContents.on("did-start-navigation", (_event, url, isSameDocument, isMainFrame) => {
@@ -919,12 +1006,21 @@ async function createWindow(
     ) {
       internalNavigationInbox.windowLoading(webContentsId);
       desktopAttachments.windowLoading(webContentsId);
+      // A reload drops the renderer's DaemonClient with any anchor fetch it was answering.
+      trustAnchorFetch.rendererGone(webContentsId);
     }
   });
   mainWindow.webContents.once("destroyed", () => {
     desktopAttachments.unregisterWindow(webContentsId);
+    trustedAppWindowIds.delete(webContentsId);
+    trustAnchorFetch.rendererGone(webContentsId);
+  });
+  mainWindow.webContents.on("render-process-gone", () => {
+    trustAnchorFetch.rendererGone(webContentsId);
   });
   mainWindow.on("closed", () => {
+    trustedAppWindowIds.delete(webContentsId);
+    trustAnchorFetch.rendererGone(webContentsId);
     options.onClosed?.(webContentsId);
     internalNavigationInbox.removeWindow(webContentsId);
     desktopAttachments.unregisterWindow(webContentsId);
@@ -1018,6 +1114,7 @@ async function createWindow(
   });
   mainWindow.webContents.on("did-attach-webview", (_event, contents) => {
     applyProxiedWebContentsPolicy(contents, browserProxy.manager);
+    trackCertificateGuest(contents);
     preparePaseoBrowserWebContents(contents);
     contents.once("destroyed", () => {
       pendingBrowserWindowOpenRequests.delete(contents.id);
@@ -1241,7 +1338,14 @@ async function bootstrap(): Promise<void> {
     },
   });
   ensureNotificationCenterRegistration();
-  registerDaemonManager({ attachments: desktopAttachments });
+  registerDaemonManager({
+    attachments: desktopAttachments,
+    additionalHandlers: createBrowserCertificateCommandHandlers({
+      certificates: browserCertificates,
+      anchorFetch: trustAnchorFetch,
+      isTrustedRenderer: (senderId) => trustedAppWindowIds.has(senderId),
+    }),
+  });
   registerWindowManager({ mode: DESKTOP_WINDOW_CHROME_MODE });
   registerDialogHandlers();
   registerNotificationHandlers();
@@ -1322,6 +1426,7 @@ const quitLifecycle = createQuitLifecycle({
   app,
   closeTransportSessions: () => {
     closeAllTransportSessions();
+    browserCertificates.shutdown();
     void browserProxy.dispose().catch((error) => {
       log.warn("[browser-proxy] failed to dispose browser proxies on quit", error);
     });

@@ -47,6 +47,11 @@ export interface BrowserProxyManagerDeps {
     ticket: string;
   }) => Promise<TunnelWireConnection>;
   onStatusChange?: (status: BrowserProxyStatusSnapshot) => void;
+  /**
+   * Runs once a host partition's session is proxied and verified, before any renderer may
+   * mount it. A rejection fails the bind, so a tab never loads without what the hook installs.
+   */
+  onSessionBound?: (input: { serverId: string; partition: string }) => Promise<void>;
   log?: {
     info: (message: string, details?: Record<string, unknown>) => void;
     warn: (message: string, details?: Record<string, unknown>) => void;
@@ -203,6 +208,7 @@ export function createBrowserProxyManager(deps: BrowserProxyManagerDeps): Browse
     if (!bindTask) {
       bindTask = (async () => {
         const session = await configureSession(partition, socksPort);
+        await deps.onSessionBound?.({ serverId: entry.serverId, partition });
         if (entry.disposed) {
           throw new Error("Host browser proxy was disposed");
         }

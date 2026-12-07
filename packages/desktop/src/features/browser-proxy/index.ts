@@ -42,6 +42,12 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 export function createElectronBrowserProxyController(deps: {
   /** Authenticates routed tunnels whose origin is the desktop-managed local daemon. */
   readLocalCredential: LocalCredentialReader;
+  /** Installs per-partition policy (certificate trust) before a renderer may mount the partition. */
+  onSessionBound?: (input: { serverId: string; partition: string }) => Promise<void>;
+  /** A host route became ready: first connection or reconnection. */
+  onHostReady?: (serverId: string) => void;
+  /** A host route was released; per-host state tied to it is reset. */
+  onHostReleased?: (serverId: string) => Promise<void>;
 }): {
   manager: BrowserProxyManager;
   registerIpc: () => void;
@@ -85,7 +91,13 @@ export function createElectronBrowserProxyController(deps: {
     });
   };
 
+  const lastStatusByServerId = new Map<string, string>();
   const broadcastStatus = (status: BrowserProxyStatusSnapshot): void => {
+    const previous = lastStatusByServerId.get(status.serverId);
+    lastStatusByServerId.set(status.serverId, status.status);
+    if (status.status === "ready" && previous !== "ready") {
+      deps.onHostReady?.(status.serverId);
+    }
     for (const win of BrowserWindow.getAllWindows()) {
       if (win.isDestroyed()) continue;
       try {
@@ -102,6 +114,7 @@ export function createElectronBrowserProxyController(deps: {
       openTunnelWireConnection({ ...input, localCredential: deps.readLocalCredential }),
     getSessionForPartition: (partition) => electronSession.fromPartition(partition),
     onStatusChange: broadcastStatus,
+    ...(deps.onSessionBound ? { onSessionBound: deps.onSessionBound } : {}),
     log: {
       info: (message, details) => log.info(message, details),
       warn: (message, details) => log.warn(message, details),
@@ -151,6 +164,8 @@ export function createElectronBrowserProxyController(deps: {
         return;
       }
       await manager.releaseHostProxy(serverId);
+      lastStatusByServerId.delete(serverId);
+      await deps.onHostReleased?.(serverId);
     });
 
     ipcMain.handle("paseo:browser-proxy:deliver-ticket", (_event, rawInput: unknown) => {
