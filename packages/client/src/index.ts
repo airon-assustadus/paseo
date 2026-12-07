@@ -50,6 +50,13 @@ import type {
 } from "@getpaseo/protocol/messages";
 import { DaemonClient, type CreateAgentRequestOptions } from "./daemon-client.js";
 export { DaemonRpcError } from "./daemon-client.js";
+export {
+  acceptTrustAnchors,
+  NetworkTunnelTrustAnchorsError,
+  type NetworkTunnelTrustAnchor,
+  type NetworkTunnelTrustAnchors,
+  type NetworkTunnelTrustAnchorsErrorCode,
+} from "./network-tunnel-trust-anchors.js";
 export { AgentQueueCollection } from "@getpaseo/protocol/sync/resources";
 export type {
   SyncCollectionDescriptor,

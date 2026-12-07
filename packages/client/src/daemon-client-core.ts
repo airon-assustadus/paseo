@@ -239,6 +239,11 @@ import type {
   BrowserAutomationExecuteRequest,
   BrowserAutomationExecuteResponse,
 } from "@getpaseo/protocol/browser-automation/rpc-schemas";
+import {
+  acceptTrustAnchors,
+  NetworkTunnelTrustAnchorsError,
+  type NetworkTunnelTrustAnchors,
+} from "./network-tunnel-trust-anchors.js";
 
 export interface Logger {
   debug(obj: object, msg?: string): void;
@@ -6650,6 +6655,33 @@ export class DaemonClientCore {
       requestId,
       message: { type: "network.tunnel.create_ticket.request" },
     });
+  }
+
+  /**
+   * The certificate authorities the host trusts beyond Node's bundled roots, for routed
+   * browser tabs. Gated on `server_info.features.networkTunnelTrustAnchors`.
+   */
+  async getNetworkTunnelTrustAnchors(requestId?: string): Promise<NetworkTunnelTrustAnchors> {
+    if (!this.isConnected) {
+      throw this.unavailableError();
+    }
+    if (this.getLastServerInfoMessage()?.features?.networkTunnelTrustAnchors !== true) {
+      throw new NetworkTunnelTrustAnchorsError(
+        "unsupported_feature",
+        "Update the host to trust its certificate authorities",
+      );
+    }
+    const payload =
+      await this.sendNamespacedCorrelatedSessionRequest<"network.tunnel.get_trust_anchors.response">(
+        { requestId, message: { type: "network.tunnel.get_trust_anchors.request" } },
+      );
+    if (!payload.ok) {
+      throw new NetworkTunnelTrustAnchorsError(
+        payload.reason,
+        `Host trust anchors are ${payload.reason}`,
+      );
+    }
+    return acceptTrustAnchors(payload);
   }
 
   private requireTunnelProviders(): void {
